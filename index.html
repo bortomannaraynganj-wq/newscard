@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e11d2e"><link rel="manifest" href="card.json"><link rel="icon" href="icon.svg"><title>নিউজ কার্ড মেকার</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;700&family=Noto+Serif+Bengali:wght@500;700&family=Anek+Bangla:wght@500;800&family=Baloo+Da+2:wght@500;800&family=Galada&family=Mukta:wght@500;800&family=Tiro+Bangla&family=Noto+Sans+Bengali:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#14171f;--mu:#667085;--bd:#dfe3ea;--ac:#e11d2e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1218;--card:#1a1f29;--tx:#eef1f6;--mu:#98a2b3;--bd:#2b3240}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Hind Siliguri',system-ui,sans-serif;padding:14px;max-width:560px;margin-inline:auto}
+h1{font-size:20px;margin:4px 0 12px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 3px}
+label.ck{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px}
+input[type=text],select{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px}
+input:disabled,select:disabled{opacity:.55}
+input[type=range]{width:100%}
+input[type=file]{width:100%;font-size:14px}
+input[type=checkbox]{width:20px;height:20px}
+input[type=color]{width:46px;height:42px;padding:2px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);flex:none}
+button{width:100%;padding:13px;border:0;border-radius:12px;background:var(--ac);color:#fff;font:inherit;font-weight:700;font-size:17px;margin-top:6px}
+button.lk{width:auto;padding:4px 12px;margin:0;font-size:14px;background:var(--bd);color:var(--tx)}
+button.lk.on{background:#16a34a;color:#fff}
+button.x{width:auto;padding:6px 14px;font-size:14px;background:var(--bd);color:var(--tx)}
+button.gh{background:var(--tx);color:var(--bg)}
+canvas{width:100%;height:auto;border-radius:10px;display:block;background:#000}
+.hint{font-size:12px;color:var(--mu);margin-top:4px}
+img#out{width:100%;border-radius:10px;margin-top:8px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>input[type=color]{flex:none}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.top span{font-size:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>নিউজ কার্ড মেকার</h1>
+<div class="box"><canvas id="c" width="1080" height="1350"></canvas></div>
+<button class="gh" id="all"></button>
+<div id="ui" style="margin-top:12px"></div>
+<div class="box">
+<button id="gen">ছবি তৈরি করুন</button>
+<div class="hint">তৈরি হলে নিচের ছবিতে লং প্রেস করে সেভ করুন।</div>
+<img id="out" alt=""><a id="dl" download="news-card.png" style="display:none;margin-top:10px;padding:13px;border-radius:12px;background:#16a34a;color:#fff;text-align:center;font-weight:700;text-decoration:none">⬇ ডাউনলোড করুন</a>
+</div>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d'),W=1080,H=1350,PH=820,KEY='ncm2';
+const FONTS=['Hind Siliguri','Noto Sans Bengali','Noto Serif Bengali','Anek Bangla','Baloo Da 2','Mukta','Galada','Tiro Bangla'];
+const autoDate=()=>new Date().toLocaleDateString('bn-BD',{day:'numeric',month:'long',year:'numeric'});
+const FD=[
+ ['loc','লোকেশন (আইকনের পাশে)','নারায়ণগঞ্জ','#ffc61a',0,'Hind Siliguri'],
+ ['date','তারিখ',autoDate(),'#ffffff',0,'Hind Siliguri'],
+ ['h1','শিরোনাম – লাইন ১ (বড়/ছোট করা যাবে)','ধর্মীয় বিভেদ ভুলে','#ffd21f',70,'Hind Siliguri'],
+ ['h2','শিরোনাম – লাইন ২','বৈষম্যহীন বাংলাদেশ গড়তে কাজ করছেন','#ffffff',56,'Anek Bangla'],
+ ['h3','শিরোনাম – লাইন ৩','তারেক রহমান: খোরশেদ','#7dd3fc',56,'Noto Serif Bengali'],
+ ['tag','নিচের লেখা','বিস্তারিত লিংক কমেন্টে','#ffffff',0,'Hind Siliguri'],
+ ['web','ওয়েবসাইট','dailynarayanganj.com','#d9dfec',0,'Hind Siliguri'],
+ ['e1','ইংরেজি ব্র্যান্ড (বড়)','DAILY','#ffffff',0,'Hind Siliguri'],
+ ['e2','ইংরেজি ব্র্যান্ড (ছোট)','narayanganj','#ffffff',0,'Hind Siliguri']
+];
+const UI=['zoom','px','py','mode','l1s','l2s','bgop','bg1','bg2','lc','hl'];
+let sv={};try{sv=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const S={},locked=sv.locked||{},D=Object.assign({l1:'',l2:'',bg:''},sv.D),IM={},ids=[];
+let img=null,dateAuto=sv.da!==false;
+const ui=$('ui');
+function save(){try{const u={};UI.forEach(i=>u[i]=$(i).value);localStorage.setItem(KEY,JSON.stringify({S,ui:u,locked,da:dateAuto,D}))}catch(e){}}
+function addBox(id,title,inner){ids.push(id);const d=document.createElement('div');d.className='box';d.dataset.id=id;
+  d.innerHTML=`<div class="top"><span>${title}</span><button class="lk">🔓 লক</button></div>`+inner;ui.appendChild(d);
+  d.querySelector('.lk').onclick=()=>{setLock(id,!locked[id]);save()};return d}
+function syncDate(){const t=document.querySelector('[data-k=date][data-p=v]');if(!t)return;if(dateAuto)t.value=autoDate();t.disabled=dateAuto||!!locked.date}
+function setLock(id,on){locked[id]=on;const b=document.querySelector(`[data-id=${id}]`);if(!b)return;
+  b.querySelectorAll('input,select,button.x').forEach(e=>e.disabled=on);
+  const l=b.querySelector('.lk');l.textContent=on?'🔒 লকড':'🔓 লক';l.classList.toggle('on',on);
+  syncDate();$('all').textContent=ids.every(i=>locked[i])?'🔓 সব ঘর খুলুন':'🔒 সব ঘর লক করুন'}
+$('all').onclick=()=>{const on=!ids.every(i=>locked[i]);ids.forEach(i=>setLock(i,on));save()};
+
+// boxes
+addBox('photo','ছবি',`<input type="file" id="photo" accept="image/*">
+<label>ছবির ধরন</label><select id="mode"><option value="fit">পুরো ছবি (জুম ছাড়া)</option><option value="fill">ফ্রেম ভরাট (ক্রপ হবে)</option></select>
+<label>জুম</label><input type="range" id="zoom" min="50" max="300" value="100">
+<label>ডানে-বামে</label><input type="range" id="px" min="0" max="100" value="50">
+<label>উপরে-নিচে</label><input type="range" id="py" min="0" max="100" value="50">`);
+addBox('l1','ব্র্যান্ড লোগো ("ডেইলি নারায়ণগঞ্জ" এর জায়গায়)',`<input type="file" id="f1" accept="image/*">
+<label>লোগোর সাইজ</label><input type="range" id="l1s" min="50" max="220" value="100">
+<button class="x" id="r1">লোগো মুছুন</button><div class="hint">একবার দিলে সেভ থাকবে।</div>`);
+addBox('l2','কোণার লোগো (ওপরে ডানে, ঐচ্ছিক)',`<input type="file" id="f2" accept="image/*">
+<label>লোগোর সাইজ</label><input type="range" id="l2s" min="50" max="260" value="110">
+<button class="x" id="r2">লোগো মুছুন</button>`);
+FD.forEach(([k,lb,df,col,sz,fo])=>{const o=(sv.S||{})[k]||{};S[k]={v:o.v??df,c:o.c||col,f:o.f||fo,s:o.s||sz};
+  let h=k==='date'?'<label class="ck"><input type="checkbox" id="da"> প্রতিদিন নিজে নিজে তারিখ বদলাবে</label>':'';
+  h+=`<input type="text" data-k="${k}" data-p="v"><div class="row"><select data-k="${k}" data-p="f">${FONTS.map(f=>`<option>${f}</option>`).join('')}</select><input type="color" data-k="${k}" data-p="c"></div>`;
+  if(sz)h+=`<label>লেখার সাইজ</label><input type="range" data-k="${k}" data-p="s" min="36" max="140">`;
+  addBox(k,lb,h)});
+addBox('bgb','নিচের ব্যাকগ্রাউন্ড ও রং',`<label>নিচের ব্যাকগ্রাউন্ড ছবি (গ্যালারি থেকে)</label><input type="file" id="fbg" accept="image/*">
+<label>ছবির ওপর কালো পর্দা</label><input type="range" id="bgop" min="0" max="90" value="45">
+<button class="x" id="r3">ছবি মুছুন</button>
+<div class="row"><div><label>রং ১</label><input type="color" id="bg1" value="#040814"></div><div><label>রং ২</label><input type="color" id="bg2" value="#0a1d4d"></div><div><label>লাইন</label><input type="color" id="lc" value="#ffffff"></div><div><label>হাইলাইট</label><input type="color" id="hl" value="#ffd21f"></div></div>
+<div class="hint">শিরোনামের শব্দ *তারকার* ভেতরে লিখলে সেটা হাইলাইট রঙে হবে।</div>`);
+
+// bind
+ui.querySelectorAll('[data-p]').forEach(el=>{const k=el.dataset.k,p=el.dataset.p;el.value=S[k][p];
+  el.oninput=()=>{S[k][p]=p==='s'?+el.value:el.value;draw();save()}});
+UI.forEach(i=>{const e=$(i);if((sv.ui||{})[i]!=null)e.value=sv.ui[i];e.oninput=()=>{draw();save()}});
+$('da').checked=dateAuto;$('da').onchange=e=>{dateAuto=e.target.checked;syncDate();draw();save()};
+
+// images
+function shrink(i,max,type,q){const r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL(type,q)}
+function readImg(f,cb){const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>cb(i);i.onerror=()=>alert('ছবিটি খোলা যায়নি, অন্য ছবি দিন');i.src=r.result};r.readAsDataURL(f)}
+function setImg(k,u){D[k]=u;if(!u){IM[k]=null;draw();return}const i=new Image();i.onload=()=>{IM[k]=i;draw()};i.src=u}
+const pick=(id,fn)=>$(id).onchange=e=>{const f=e.target.files[0];if(f)readImg(f,fn)};
+pick('photo',i=>{img=i;draw()});
+pick('f1',i=>{setImg('l1',shrink(i,700,'image/png'));save()});
+pick('f2',i=>{setImg('l2',shrink(i,500,'image/png'));save()});
+pick('fbg',i=>{setImg('bg',shrink(i,1200,'image/jpeg',.82));save()});
+[['r1','l1','f1'],['r2','l2','f2'],['r3','bg','fbg']].forEach(([b,k,f])=>$(b).onclick=()=>{setImg(k,'');$(f).value='';save()});
+Object.keys(D).forEach(k=>D[k]&&setImg(k,D[k]));
+Object.keys(locked).forEach(i=>locked[i]&&setLock(i,true));
+syncDate();setLock('photo',!!locked.photo);
+
+function tokens(s){const t=[];let hi=false;s.split('*').forEach(p=>{p.split(/\s+/).filter(Boolean).forEach(w=>t.push({w,hi}));hi=!hi});return t}
+const ft=(k,w=700,z)=>`${w} ${z||S[k].s||40}px '${S[k].f}',sans-serif`;
+function pin(cx,cy,r,col){ctx.beginPath();ctx.moveTo(cx-r,cy);ctx.arc(cx,cy,r,Math.PI,0);ctx.quadraticCurveTo(cx+r,cy+r*1.3,cx,cy+r*2.3);ctx.quadraticCurveTo(cx-r,cy+r*1.3,cx-r,cy);ctx.fillStyle=col;ctx.fill();
+  ctx.beginPath();ctx.arc(cx,cy,r*.4,0,7);ctx.fillStyle='rgba(0,0,0,.65)';ctx.fill()}
+
+function draw(){
+  const bg1=$('bg1').value,bg2=$('bg2').value;
+  const g=ctx.createLinearGradient(0,PH,W,H);g.addColorStop(0,bg1);g.addColorStop(.55,bg2);g.addColorStop(1,bg1);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(IM.bg){const i=IM.bg,h=H-PH,s=Math.max(W/i.width,h/i.height);ctx.save();ctx.beginPath();ctx.rect(0,PH,W,h);ctx.clip();
+    ctx.drawImage(i,(W-i.width*s)/2,PH+(h-i.height*s)/2,i.width*s,i.height*s);ctx.restore();
+    ctx.fillStyle=`rgba(0,0,0,${$('bgop').value/100})`;ctx.fillRect(0,PH,W,h)}
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,PH);ctx.clip();
+  if(img){const z=$('zoom').value/100,fit=$('mode').value==='fit';
+    if(fit){const c=Math.max(W/img.width,PH/img.height);try{ctx.filter='blur(30px)'}catch(e){}
+      ctx.drawImage(img,(W-img.width*c)/2,(PH-img.height*c)/2,img.width*c,img.height*c);ctx.filter='none';ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(0,0,W,PH)}
+    const s=(fit?Math.min(W/img.width,PH/img.height):Math.max(W/img.width,PH/img.height))*z,w=img.width*s,h=img.height*s;
+    ctx.drawImage(img,(W-w)*$('px').value/100,(PH-h)*$('py').value/100,w,h)}
+  else{ctx.fillStyle='#233';ctx.fillRect(0,0,W,PH);ctx.fillStyle='#8a97b0';ctx.font=ft('loc',700,40);ctx.textAlign='center';ctx.fillText('ছবি আপলোড করুন',W/2,PH/2)}
+  ctx.restore();
+  let f;
+  if(!IM.bg){f=ctx.createLinearGradient(0,PH-170,0,PH);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(1,bg1);ctx.fillStyle=f;ctx.fillRect(0,PH-170,W,170)}
+  f=ctx.createLinearGradient(0,0,0,190);f.addColorStop(0,'rgba(0,0,0,.6)');f.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=f;ctx.fillRect(0,0,W,190);
+  // location + date
+  ctx.textAlign='left';ctx.shadowColor='rgba(0,0,0,.8)';ctx.shadowBlur=8;
+  pin(78,50,19,S.loc.c);
+  ctx.fillStyle=S.loc.c;ctx.font=ft('loc',700,38);ctx.fillText(S.loc.v,112,76);
+  ctx.fillStyle=S.date.c;ctx.font=ft('date',500,30);ctx.fillText(dateAuto?autoDate():S.date.v,60,128);
+  ctx.shadowBlur=0;
+  // logos
+  const L=(i,hh,maxw)=>{const s=Math.min(hh/i.height,maxw/i.width);return[i.width*s,i.height*s]};
+  if(IM.l2){const [w,h]=L(IM.l2,+$('l2s').value,320);ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=10;ctx.drawImage(IM.l2,W-40-w,30,w,h);ctx.shadowBlur=0}
+  if(IM.l1){const [w,h]=L(IM.l1,+$('l1s').value,W-200);ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=10;ctx.drawImage(IM.l1,(W-w)/2,PH-30-h/2,w,h);ctx.shadowBlur=0}
+  // headline
+  const ks=['h1','h2','h3'],first=ks.find(k=>S[k].v.trim());let lb=0,y=PH+50+(first?S[first].s*.9:60);
+  ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=6;const hl=$('hl').value;
+  ks.forEach(k=>{const o=S[k];if(!o.v.trim())return;ctx.font=ft(k);
+    const maxW=W-120,sp=ctx.measureText(' ').width,lines=[];let cur=[],cw=0;
+    tokens(o.v).forEach(t=>{const w=ctx.measureText(t.w).width;if(cur.length&&cw+sp+w>maxW){lines.push({a:cur,w:cw});cur=[];cw=0}cw+=(cur.length?sp:0)+w;cur.push({...t,mw:w})});
+    if(cur.length)lines.push({a:cur,w:cw});
+    lines.forEach(l=>{lb=y;let x=(W-l.w)/2;l.a.forEach(t=>{ctx.fillStyle=t.hi?hl:o.c;ctx.fillText(t.w,x,y);x+=t.mw+sp});y+=o.s*1.28})});
+  ctx.shadowBlur=0;
+  const ly=Math.min(Math.max(lb+50,1085),1150);
+  ctx.fillStyle=$('lc').value;ctx.fillRect(90,ly,W-180,3);
+  ctx.textAlign='center';ctx.fillStyle=S.tag.c;ctx.font=ft('tag',500,34);ctx.fillText(S.tag.v,W/2,ly+65);
+  ctx.textAlign='left';ctx.fillStyle=S.web.c;ctx.font=ft('web',500,28);ctx.fillText(S.web.v,60,H-30);
+  ctx.textAlign='right';ctx.fillStyle=S.e1.c;ctx.font=ft('e1',800,72);ctx.fillText(S.e1.v,W-50,H-85);
+  ctx.fillStyle=S.e2.c;ctx.font=ft('e2',500,38);ctx.fillText(S.e2.v,W-50,H-40);
+}
+$('gen').onclick=()=>{draw();const u=cv.toDataURL('image/png');$('out').src=u;$('dl').href=u;$('dl').style.display='block';$('out').scrollIntoView({behavior:'smooth'})};
+Promise.all(FONTS.flatMap(f=>[`500 30px '${f}'`,`700 30px '${f}'`].map(x=>document.fonts.load(x)))).then(draw).catch(draw);
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister())).catch(()=>{});
+if(window.caches)caches.keys().then(k=>k.forEach(x=>caches.delete(x))).catch(()=>{});
+</script>
+</body>
+</html>
